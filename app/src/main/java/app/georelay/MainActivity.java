@@ -114,6 +114,24 @@ public final class MainActivity extends Activity {
                 }, "retention").start();
             } catch (NumberFormatException e) { count.setError("Enter whole numbers from 0 to 2147483647"); }
         }));
+        fields.addView(button("Delete all coordinates", v -> new AlertDialog.Builder(this)
+            .setTitle("Are you sure?")
+            .setMessage("Permanently delete all saved coordinates? This cannot be undone. If recording is active, new coordinates will continue to be saved.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete all", (confirmation, which) -> {
+                v.setEnabled(false);
+                new Thread(() -> {
+                    try (FixStore db = new FixStore(this)) {
+                        db.getWritableDatabase().delete("fixes", null, null);
+                        runOnUiThread(() -> { if (!isDestroyed()) { dialog.dismiss(); show(true); } });
+                    } catch (android.database.SQLException e) {
+                        runOnUiThread(() -> { if (!isDestroyed()) {
+                            v.setEnabled(true);
+                            Toast.makeText(this, "Unable to delete coordinates. Please try again.", Toast.LENGTH_LONG).show();
+                        } });
+                    }
+                }, "delete-coordinates").start();
+            }).show()));
         dialog.show();
     }
     private void begin() {
